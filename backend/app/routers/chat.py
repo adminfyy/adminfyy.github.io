@@ -2,13 +2,13 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
 from ..config import settings
 from ..db import SessionLocal
-from ..identity import user_key_dep
+from ..identity import get_or_create_user_key, set_uid_cookie
 from ..llm import LLMError, stream_completion
 from ..memory import extract_and_store, list_memories
 from ..models import Conversation, Message, utcnow
@@ -126,11 +126,13 @@ async def _event_stream(payload: ChatRequest, user_key: str) -> AsyncIterator[st
 
 
 @router.post("/stream")
-async def chat_stream(
-    payload: ChatRequest, user_key: str = Depends(user_key_dep)
-) -> StreamingResponse:
-    return StreamingResponse(
+async def chat_stream(payload: ChatRequest, request: Request) -> StreamingResponse:
+    user_key, needs_cookie = get_or_create_user_key(request)
+    response = StreamingResponse(
         _event_stream(payload, user_key),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+    if needs_cookie:
+        set_uid_cookie(response, request, user_key)
+    return response
