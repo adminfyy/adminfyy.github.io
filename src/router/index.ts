@@ -94,6 +94,42 @@ const router = new VueRouter({
         description: "文本排版实验：基于 pretext 的排版与渲染效果展示。",
       },
     },
+    {
+      path: "*",
+      name: "not-found",
+      component: {
+        render(h) {
+          return h(
+            "section",
+            {
+              class: "card",
+              style: "text-align:center;padding:2.5rem 1.5rem;margin-top:1rem;",
+            },
+            [
+              h("h1", { style: "margin-bottom:0.5rem;" }, "页面不存在"),
+              h(
+                "p",
+                {
+                  style:
+                    "color:var(--color-text-secondary);margin-bottom:1.25rem;",
+                },
+                "你访问的页面不存在或已被移动。"
+              ),
+              h(
+                "router-link",
+                {
+                  props: { to: "/" },
+                  style:
+                    "display:inline-block;padding:0.45rem 1rem;border-radius:var(--radius-md);background:var(--accent-600);color:#fff;text-decoration:none;font-size:0.9rem;",
+                },
+                "返回首页"
+              ),
+            ]
+          );
+        },
+      },
+      meta: { title: "页面不存在" },
+    },
   ],
 });
 

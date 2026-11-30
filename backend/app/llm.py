@@ -24,6 +24,23 @@ def _describe_error(status: int, body: str) -> str:
     except (json.JSONDecodeError, AttributeError):
         detail = body[:200]
 
+    # 余额不足 / 模型不再免费：dashscope 等常见返回 402 或在消息里带关键字
+    quota_keywords = (
+        "insufficient_quota",
+        "余额不足",
+        "欠费",
+        "不在免费",
+        "不再免费",
+        "quota",
+        "余额",
+        "arrears",
+    )
+    if status == 402 or any(k in detail.lower() for k in quota_keywords):
+        return (
+            "当前模型已不再免费或账户余额不足，请在 backend/.env 中更换为免费模型"
+            "（如智谱 GLM-4-Flash），或给服务商账户充值后重试。"
+        )
+
     suffix = f"：{detail}" if detail else ""
     return f"模型服务返回错误（{status}）{suffix}"
 
