@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 
 import router from "@/router";
+import MemoryPanel from "@/components/MemoryPanel.vue";
 import {
   deleteConversation,
   getMessages,
@@ -10,6 +11,7 @@ import {
 } from "@/utils/aiChat";
 import type { ChatMessage, Conversation } from "@/utils/aiChat";
 import { fetchAuthStatus, login, logout } from "@/utils/auth";
+import { createMemory, listMemories } from "@/utils/memory";
 import { renderMarkdown } from "@/utils/markdown";
 
 const INTRO_MESSAGES = [
@@ -59,6 +61,8 @@ const authDialogEl = ref<HTMLElement | null>(null);
 const search = ref("");
 const sidebarOpen = ref(false);
 const confirmId = ref<string | null>(null);
+const showMemoryPanel = ref(false);
+const memoryCount = ref(0);
 
 let confirmTimer: number | undefined;
 
@@ -275,6 +279,7 @@ const confirmAuth = async () => {
     authenticated.value = true;
     showAuthModal.value = false;
     await loadConversations();
+    refreshMemoryCount();
 
     if (pendingSend) {
       const text = input.value.trim();
@@ -475,6 +480,59 @@ const useSuggestion = async (text: string) => {
   await send();
 };
 
+const refreshMemoryCount = async () => {
+  try {
+    const items = await listMemories();
+    memoryCount.value = items.length;
+  } catch {
+    // 未认证或请求失败时忽略
+  }
+};
+
+const openMemoryPanel = () => {
+  if (!unlocked.value) {
+    openAuthModal();
+    return;
+  }
+  showMemoryPanel.value = true;
+};
+
+const pushLocalHint = (content: string) => {
+  messages.value.push({ role: "assistant", content, id: Date.now() });
+  nextTick(() => scrollToBottom());
+};
+
+const trySlashCommand = async (text: string): Promise<boolean> => {
+  if (!text.startsWith("/")) return false;
+  const parts = text.split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+  const arg = parts.slice(1).join(" ").trim();
+
+  if (cmd === "/remember") {
+    input.value = "";
+    if (!arg) {
+      pushLocalHint(
+        "用法：/remember 要记住的内容，例如 /remember 我喜欢简洁的回答"
+      );
+      return true;
+    }
+    try {
+      await createMemory(arg);
+      pushLocalHint(`已记住：${arg}`);
+      await refreshMemoryCount();
+    } catch (e) {
+      pushLocalHint(e instanceof Error ? e.message : "记忆添加失败");
+    }
+    return true;
+  }
+  if (cmd === "/memories" || cmd === "/forget") {
+    input.value = "";
+    openMemoryPanel();
+    return true;
+  }
+  return false;
+};
+
 const send = async () => {
   const text = input.value.trim();
   if (!text || loading.value) return;
@@ -486,6 +544,8 @@ const send = async () => {
     openAuthModal();
     return;
   }
+
+  if (await trySlashCommand(text)) return;
 
   await dispatch(text);
 };
@@ -535,6 +595,7 @@ onMounted(async () => {
   await refreshAuth();
   if (authenticated.value) {
     loadConversations();
+    refreshMemoryCount();
   } else {
     listLoading.value = false;
   }
@@ -574,6 +635,15 @@ onUnmounted(() => {
         <button class="new-btn" @click="newConversation">
           <span class="plus">+</span>
           新对话
+        </button>
+
+        <button
+          class="new-btn memory-btn"
+          type="button"
+          @click="openMemoryPanel"
+        >
+          <span>记忆</span>
+          <span v-if="memoryCount" class="side-count">{{ memoryCount }}</span>
         </button>
 
         <input
@@ -896,6 +966,12 @@ onUnmounted(() => {
         </div>
       </form>
     </div>
+
+    <MemoryPanel
+      :visible="showMemoryPanel"
+      @close="showMemoryPanel = false"
+      @change="refreshMemoryCount"
+    />
   </main>
 </template>
 
@@ -1037,6 +1113,19 @@ onUnmounted(() => {
 .new-btn:hover {
   background: var(--accent-bg-medium);
   transform: translateY(-1px);
+}
+
+.memory-btn {
+  border-color: var(--color-border);
+  background: var(--bg-0);
+  color: var(--color-text-secondary);
+}
+.memory-btn:hover {
+  background: var(--bg-2);
+  color: var(--color-text);
+}
+.memory-btn .side-count {
+  background: var(--bg-2);
 }
 
 .plus {

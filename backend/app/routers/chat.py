@@ -1,13 +1,16 @@
+import asyncio
 import json
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
 from ..config import settings
 from ..db import SessionLocal
+from ..identity import user_key_dep
 from ..llm import LLMError, stream_completion
+from ..memory import extract_and_store, list_memories
 from ..models import Conversation, Message, utcnow
 from ..schemas import ChatRequest
 
@@ -39,7 +42,7 @@ async def _load_history(session, conversation_id: str) -> list[dict[str, str]]:
     ]
 
 
-async def _event_stream(payload: ChatRequest) -> AsyncIterator[str]:
+async def _event_stream(payload: ChatRequest, user_key: str) -> AsyncIterator[str]:
     async with SessionLocal() as session:
         conversation = None
         if payload.conversation_id:
@@ -54,6 +57,7 @@ async def _event_stream(payload: ChatRequest) -> AsyncIterator[str]:
             await session.flush()
 
         history = await _load_history(session, conversation.id)
+        memories = await list_memories(session, user_key)
         session.add(Message(conversation_id=conversation.id, role="user", content=payload.content))
         conversation.updated_at = utcnow()
         await session.commit()
@@ -76,7 +80,19 @@ async def _event_stream(payload: ChatRequest) -> AsyncIterator[str]:
             yield _sse({"type": "done"})
             return
 
-        messages = [{"role": "system", "content": settings.system_prompt}]
+        # system 消息 = 角色设定（受 system_prompt_once 控制）+ 长期记忆（每轮注入）
+        system_parts: list[str] = []
+        if (not settings.system_prompt_once) or not history:
+            system_parts.append(settings.system_prompt)
+        if memories:
+            mem_lines = "\n".join(f"- {m.content}" for m in memories)
+            system_parts.append(
+                "关于当前用户的长期记忆（请据此个性化回答，不要主动向用户复述这些记忆内容）：\n"
+                + mem_lines
+            )
+        messages: list[dict[str, str]] = []
+        if system_parts:
+            messages.append({"role": "system", "content": "\n\n".join(system_parts)})
         messages.extend(history)
         messages.append({"role": "user", "content": payload.content})
 
@@ -99,6 +115,10 @@ async def _event_stream(payload: ChatRequest) -> AsyncIterator[str]:
                 )
                 conversation.updated_at = utcnow()
                 await session.commit()
+                if settings.memory_auto_extract:
+                    asyncio.create_task(
+                        extract_and_store(SessionLocal, user_key, payload.content, answer)
+                    )
 
         if error_message:
             yield _sse({"type": "error", "message": error_message})
@@ -106,9 +126,11 @@ async def _event_stream(payload: ChatRequest) -> AsyncIterator[str]:
 
 
 @router.post("/stream")
-async def chat_stream(payload: ChatRequest) -> StreamingResponse:
+async def chat_stream(
+    payload: ChatRequest, user_key: str = Depends(user_key_dep)
+) -> StreamingResponse:
     return StreamingResponse(
-        _event_stream(payload),
+        _event_stream(payload, user_key),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

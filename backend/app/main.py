@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .db import init_db
-from .routers import chat, conversations
+from .routers import chat, conversations, memories
 from .security import auth_router, require_auth
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "docs"
@@ -32,6 +32,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(chat.router, dependencies=[Depends(require_auth)])
 app.include_router(conversations.router, dependencies=[Depends(require_auth)])
+app.include_router(memories.router)
 
 
 @app.get("/api/health")

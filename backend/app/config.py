@@ -26,6 +26,8 @@ class Settings(BaseSettings):
         "平时不要主动提及。不确定的内容不要编造。"
     )
     history_limit: int = 20
+    system_prompt_once: bool = True
+    memory_auto_extract: bool = True
     access_password: str = ""
     cors_origins: str = (
         "http://localhost:5173,http://localhost:5174,"

@@ -99,3 +99,29 @@ async def stream_completion(messages: list[dict[str, str]]) -> AsyncIterator[str
                     delta = _extract_delta(data)
                     if delta:
                         yield delta
+
+
+async def complete(messages: list[dict[str, str]]) -> str:
+    """非流式补全，供记忆提取等后台任务使用。"""
+    url = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
+    payload = {
+        "model": settings.llm_model,
+        "messages": messages,
+        "temperature": settings.llm_temperature,
+        "stream": False,
+    }
+    headers = {
+        "Authorization": f"Bearer {settings.llm_api_key}",
+        "Content-Type": "application/json",
+    }
+    timeout = httpx.Timeout(connect=10.0, read=60.0, write=30.0, pool=10.0)
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        response = await client.post(url, json=payload, headers=headers)
+        if response.status_code >= 400:
+            raise LLMError(_describe_error(response.status_code, response.text))
+        data = response.json()
+        choices = data.get("choices") or []
+        if not choices:
+            return ""
+        return (choices[0].get("message") or {}).get("content") or ""
