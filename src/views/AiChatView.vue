@@ -64,6 +64,7 @@ const sidebarOpen = ref(false);
 const confirmId = ref<string | null>(null);
 const showMemoryPanel = ref(false);
 const memoryCount = ref(0);
+const memoryNotice = ref("");
 
 let confirmTimer: number | undefined;
 
@@ -73,6 +74,7 @@ const textareaEl = ref<HTMLTextAreaElement | null>(null);
 let controller: AbortController | null = null;
 let copyTimer: number | undefined;
 let rememberTimer: number | undefined;
+let memoryNoticeTimer: number | undefined;
 let pendingSend = false;
 
 const introTyping = ref(false);
@@ -478,7 +480,10 @@ const dispatch = async (text: string, pushUser = true) => {
     loading.value = false;
     controller = null;
     await scrollToBottom();
-    if (authenticated.value) await loadConversations();
+    if (authenticated.value) {
+      await loadConversations();
+      syncMemoryAfterChat();
+    }
     focusInput();
   }
 };
@@ -509,6 +514,26 @@ const refreshMemoryCount = async () => {
   } catch {
     // 未认证或请求失败时忽略
   }
+};
+
+const showMemoryNotice = (text: string) => {
+  memoryNotice.value = text;
+  window.clearTimeout(memoryNoticeTimer);
+  memoryNoticeTimer = window.setTimeout(() => {
+    memoryNotice.value = "";
+  }, 4000);
+};
+
+// 自动提取是后台异步的，回答结束后延迟刷新一次，把新记忆同步到徽标并给出提示。
+const syncMemoryAfterChat = () => {
+  const before = memoryCount.value;
+  window.setTimeout(async () => {
+    await refreshMemoryCount();
+    const added = memoryCount.value - before;
+    if (added > 0) {
+      showMemoryNotice(`已自动记住 ${added} 条新偏好，可在「记忆」中查看`);
+    }
+  }, 3500);
 };
 
 const openMemoryPanel = () => {
@@ -635,6 +660,8 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener("keydown", onGlobalKeydown);
   window.clearTimeout(confirmTimer);
+  window.clearTimeout(rememberTimer);
+  window.clearTimeout(memoryNoticeTimer);
   cancelIntro();
 });
 </script>
@@ -962,6 +989,12 @@ onUnmounted(() => {
           </div>
         </div>
       </form>
+
+      <transition name="memory-toast">
+        <div v-if="memoryNotice" class="memory-toast" role="status">
+          {{ memoryNotice }}
+        </div>
+      </transition>
     </section>
 
     <div v-if="showAuthModal" class="auth-mask" @click.self="closeAuthModal">
@@ -1684,6 +1717,35 @@ onUnmounted(() => {
 .msg-time {
   font-size: 0.72rem;
   color: var(--color-text-secondary);
+}
+
+.memory-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 6.5rem;
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: min(90vw, 26rem);
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-glass);
+  color: var(--color-text);
+  font-size: 0.82rem;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(6px);
+  text-align: center;
+}
+
+.memory-toast-enter-active,
+.memory-toast-leave-active {
+  transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+}
+
+.memory-toast-enter,
+.memory-toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 0.5rem);
 }
 
 .suggestions {
