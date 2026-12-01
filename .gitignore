@@ -24,6 +24,9 @@ backend/data/
 /cypress/videos/
 /cypress/screenshots/
 
+# Local deployment scratch space (may contain credentials)
+.deploy_tmp/
+
 # Editor directories and files
 .vscode
 !.vscode/extensions.json
