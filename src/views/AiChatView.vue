@@ -405,6 +405,30 @@ const rememberMessage = async (content: string, index: number) => {
   await refreshMemoryCount();
 };
 
+const exportConversation = () => {
+  if (!messages.value.length) return;
+  const lines = ["# AI 对话导出", ""];
+  for (const message of messages.value) {
+    if (message.local || !message.content) continue;
+    const who = message.role === "user" ? "我" : "AI 助手";
+    lines.push(`## ${who}`, "", message.content.trim(), "");
+  }
+  const blob = new Blob([lines.join("\n")], {
+    type: "text/markdown;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(
+    now.getDate()
+  )}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `ai-chat-${stamp}.md`;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
 const dispatch = async (text: string, pushUser = true) => {
   input.value = "";
   errorText.value = "";
@@ -969,6 +993,14 @@ onUnmounted(() => {
             Enter 发送 · Shift + Enter 换行 · Esc 停止
           </span>
           <div class="actions">
+            <button
+              v-if="messages.length && unlocked"
+              type="button"
+              class="ghost-btn"
+              @click="exportConversation"
+            >
+              导出
+            </button>
             <button
               v-if="loading"
               type="button"
