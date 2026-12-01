@@ -47,6 +47,7 @@ const errorText = ref("");
 const listError = ref("");
 const atBottom = ref(true);
 const copiedIndex = ref<number | null>(null);
+const rememberedIndex = ref<number | null>(null);
 
 const authRequired = ref(false);
 const authenticated = ref(true);
@@ -71,6 +72,7 @@ const textareaEl = ref<HTMLTextAreaElement | null>(null);
 
 let controller: AbortController | null = null;
 let copyTimer: number | undefined;
+let rememberTimer: number | undefined;
 let pendingSend = false;
 
 const introTyping = ref(false);
@@ -381,6 +383,26 @@ const copyMessage = async (content: string, index: number) => {
   }
 };
 
+const rememberMessage = async (content: string, index: number) => {
+  if (!content) return;
+  let ok = false;
+  try {
+    await createMemory(content);
+    ok = true;
+  } catch (e) {
+    // 已存在（重复）也视为已记住
+    const message = e instanceof Error ? e.message : "";
+    ok = message.includes("已存在");
+  }
+  if (!ok) return;
+  rememberedIndex.value = index;
+  window.clearTimeout(rememberTimer);
+  rememberTimer = window.setTimeout(() => {
+    rememberedIndex.value = null;
+  }, 1500);
+  await refreshMemoryCount();
+};
+
 const dispatch = async (text: string, pushUser = true) => {
   input.value = "";
   errorText.value = "";
@@ -498,7 +520,12 @@ const openMemoryPanel = () => {
 };
 
 const pushLocalHint = (content: string) => {
-  messages.value.push({ role: "assistant", content, id: Date.now() });
+  messages.value.push({
+    role: "assistant",
+    content,
+    id: Date.now(),
+    local: true,
+  });
   nextTick(() => scrollToBottom());
 };
 
@@ -797,7 +824,11 @@ onUnmounted(() => {
               <p v-else class="bubble">{{ message.content }}</p>
 
               <div
-                v-if="message.role === 'assistant' && message.content"
+                v-if="
+                  message.role === 'assistant' &&
+                  message.content &&
+                  !message.local
+                "
                 class="bubble-tools"
               >
                 <button
@@ -818,6 +849,22 @@ onUnmounted(() => {
                 <span v-if="message.createdAt" class="msg-time">
                   {{ formatTime(message.createdAt) }}
                 </span>
+              </div>
+
+              <div
+                v-else-if="
+                  message.role === 'user' && message.content && unlocked
+                "
+                class="bubble-tools"
+              >
+                <button
+                  class="tool-btn"
+                  type="button"
+                  :title="'把这条内容存入长期记忆'"
+                  @click="rememberMessage(message.content, index)"
+                >
+                  {{ rememberedIndex === index ? "已记住" : "记住这条" }}
+                </button>
               </div>
             </div>
           </article>

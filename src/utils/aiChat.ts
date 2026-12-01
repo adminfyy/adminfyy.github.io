@@ -3,6 +3,8 @@ export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   createdAt?: string;
+  /** 本地提示消息（如斜杠命令反馈），不来自服务端，不提供复制/重新生成等操作 */
+  local?: boolean;
 }
 
 export interface Conversation {
