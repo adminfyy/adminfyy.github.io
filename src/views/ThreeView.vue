@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 type SceneMode = "geometric" | "particles" | "terrain";
 const activeMode = ref<SceneMode>("geometric");
+const autoRotate = ref(true);
 
 const mountRef = ref<HTMLDivElement | null>(null);
 const fpsRef = ref(0);
@@ -30,6 +31,8 @@ let renderer: THREE.WebGLRenderer | null = null;
 let scene: THREE.Scene | null = null;
 let camera: THREE.PerspectiveCamera | null = null;
 let rafId: number | null = null;
+let elapsed = 0;
+let lastFrameTs = 0;
 let objects: THREE.Object3D[] = [];
 let particles: THREE.Points | null = null;
 let terrain: THREE.Mesh | null = null;
@@ -254,7 +257,12 @@ let frameCount = 0;
 const animate = () => {
   if (!renderer || !scene || !camera) return;
 
-  const time = performance.now() * 0.001;
+  const now = performance.now() * 0.001;
+  if (!lastFrameTs) lastFrameTs = now;
+  const delta = now - lastFrameTs;
+  lastFrameTs = now;
+  if (autoRotate.value) elapsed += delta;
+  const time = elapsed;
 
   // FPS counter
   frameCount++;
@@ -449,6 +457,9 @@ onUnmounted(() => {
         @click="switchMode('terrain')"
       >
         Terrain
+      </button>
+      <button :class="{ active: autoRotate }" @click="autoRotate = !autoRotate">
+        {{ autoRotate ? "暂停" : "播放" }}
       </button>
       <span class="fps-badge">{{ fpsRef }} FPS</span>
     </section>

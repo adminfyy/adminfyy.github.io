@@ -17,6 +17,7 @@ const xWins = ref(0);
 const oWins = ref(0);
 const draws = ref(0);
 let scored = false;
+const history = ref<{ index: number; player: Player }[]>([]);
 
 watch([winner, draw], ([nextWinner, nextDraw]) => {
   if (scored) return;
@@ -43,6 +44,7 @@ const statusText = computed(() => {
 const resetGame = () => {
   board.value = Array(9).fill(null);
   currentPlayer.value = "X";
+  history.value = [];
   scored = false;
 };
 
@@ -53,6 +55,24 @@ const switchMode = (nextMode: Mode) => {
 
 const placeMove = (index: number, player: Player) => {
   board.value.splice(index, 1, player);
+  history.value.push({ index, player });
+};
+
+const undo = () => {
+  if (!history.value.length) return;
+  if (mode.value === "pve") {
+    for (let i = 0; i < 2 && history.value.length; i++) {
+      const last = history.value.pop();
+      if (last) board.value.splice(last.index, 1, null);
+    }
+    currentPlayer.value = "X";
+  } else {
+    const last = history.value.pop();
+    if (!last) return;
+    board.value.splice(last.index, 1, null);
+    currentPlayer.value = last.player;
+  }
+  scored = false;
 };
 
 const togglePlayer = () => {
@@ -135,6 +155,7 @@ const handleCellClick = (index: number) => {
         </button>
       </div>
 
+      <button class="reset" @click="undo">悔棋</button>
       <button class="reset" @click="resetGame">重新开始</button>
     </section>
   </main>

@@ -29,6 +29,7 @@ const initializedTabs = ref(new Set<Tab>());
 const gravityCanvas = ref<HTMLCanvasElement | null>(null);
 const gravityBodies = ref<GravityBody[]>([]);
 const mousePos = ref({ x: 400, y: 200 });
+const gravityCount = ref(120);
 let gravityRAF: number | null = null;
 
 const initGravity = () => {
@@ -36,7 +37,11 @@ const initGravity = () => {
   if (!c || c.clientWidth === 0) return false;
   c.width = c.clientWidth;
   c.height = c.clientHeight;
-  gravityBodies.value = createGravityBodies(c.width, c.height, 120);
+  gravityBodies.value = createGravityBodies(
+    c.width,
+    c.height,
+    gravityCount.value
+  );
   mousePos.value = { x: c.width / 2, y: c.height / 2 };
   return true;
 };
@@ -375,6 +380,18 @@ onUnmounted(() => {
           side
         </li>
       </ul>
+      <div class="controls">
+        <label
+          >粒子数: {{ gravityCount }}
+          <input
+            v-model.number="gravityCount"
+            type="range"
+            min="60"
+            max="240"
+            step="20"
+            @input="initGravity"
+        /></label>
+      </div>
       <canvas
         ref="gravityCanvas"
         class="demo-canvas dark"
