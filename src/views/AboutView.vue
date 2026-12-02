@@ -20,6 +20,45 @@ const workContents = [
   "推进跨端页面迭代（Web/小程序/混合端），提升可维护性与交付效率。",
   "进行前后端联调、线上问题排查与性能优化，保障稳定发布。",
 ];
+
+const works = [
+  {
+    title: "AI Chat",
+    desc: "带长期记忆的 AI 对话助手，支持多会话、自动记忆、消息一键保存与导出。",
+    tag: "Vue · FastAPI",
+    to: "/",
+  },
+  {
+    title: "WASM 教学",
+    desc: "WebAssembly 入门：二进制结构、WAT 语法、JS 调用与线性内存。",
+    tag: "WebAssembly",
+    to: "/wasm",
+  },
+  {
+    title: "Canvas 实验",
+    desc: "Canvas 图形、粒子与交互动效实验，展示逐帧渲染与状态驱动。",
+    tag: "Canvas 2D",
+    to: "/canvas",
+  },
+  {
+    title: "3D 场景",
+    desc: "Three.js 三维场景实验：模型、材质与光照效果演示。",
+    tag: "Three.js",
+    to: "/three",
+  },
+  {
+    title: "文本排版",
+    desc: "基于 pretext 的文本排版与渲染效果实验。",
+    tag: "Typography",
+    to: "/pretext",
+  },
+  {
+    title: "井字棋",
+    desc: "前端状态管理与交互逻辑小游戏，胜负判定与节奏反馈。",
+    tag: "Game",
+    to: "/tic-tac-toe",
+  },
+];
 </script>
 
 <template>
@@ -36,6 +75,24 @@ const workContents = [
         专注前端工程效率与交付质量，具备 Web、桌面端、跨端与 HarmonyOS
         应用研发经验。
       </p>
+    </section>
+
+    <section class="block">
+      <h2>Selected Works</h2>
+      <div class="work-grid">
+        <router-link
+          v-for="work in works"
+          :key="work.to"
+          :to="work.to"
+          class="work-card"
+        >
+          <div class="work-head">
+            <span class="work-title">{{ work.title }}</span>
+            <span class="work-tag">{{ work.tag }}</span>
+          </div>
+          <p class="work-desc">{{ work.desc }}</p>
+        </router-link>
+      </div>
     </section>
 
     <section class="block">
@@ -147,6 +204,61 @@ h2 {
   background: var(--accent-bg-subtle);
   color: var(--accent-600);
   font-size: 0.92rem;
+}
+
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.6rem;
+}
+
+.work-card {
+  display: block;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem 0.85rem;
+  background: var(--surface-glass);
+  text-decoration: none;
+  color: var(--color-text);
+  transition: border-color 0.2s var(--ease-out), transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+
+.work-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.work-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.work-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.work-tag {
+  flex: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: 0.05rem 0.5rem;
+  background: var(--accent-bg-subtle);
+  color: var(--accent-600);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.work-desc {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 ul {
