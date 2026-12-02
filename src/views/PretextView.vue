@@ -234,6 +234,7 @@ const shrinkResult = computed<ShrinkWrapResult | null>(() => {
 
 <template>
   <main class="pretext-page">
+    <router-link class="back-works" to="/works">← 返回作品集</router-link>
     <section class="hero">
       <p class="eyebrow">@chenglou/pretext</p>
       <h1>Pretext.js — Zero-DOM Text Engine</h1>
@@ -242,6 +243,16 @@ const shrinkResult = computed<ShrinkWrapResult | null>(() => {
         Measures &amp; lays out text without touching the DOM — 600× faster than
         reflow.
       </p>
+    </section>
+
+    <section class="demo-note">
+      <h2>说明</h2>
+      <p>文本排版实验，展示 Canvas 文本布局、障碍绕排、虚拟滚动与性能对比。</p>
+      <ul>
+        <li>切换标签查看文本渲染、障碍绕排、虚拟列表与性能对比。</li>
+        <li>调整字体大小、行高等参数，实时观察排版变化。</li>
+        <li>拖动矩形障碍物，查看文字自动绕排的效果。</li>
+      </ul>
     </section>
 
     <section class="tab-bar">
@@ -882,5 +893,44 @@ const shrinkResult = computed<ShrinkWrapResult | null>(() => {
   .controls input[type="range"] {
     width: 100px;
   }
+}
+
+.back-works {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+  color: var(--accent-600);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.back-works:hover {
+  color: var(--accent-500);
+}
+.demo-note {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.1rem;
+  background: var(--surface-glass);
+}
+.demo-note h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--color-heading);
+}
+.demo-note p {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+.demo-note ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.demo-note li {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
 }
 </style>

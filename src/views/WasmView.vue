@@ -394,6 +394,7 @@ onMounted(async () => {
 
 <template>
   <main class="wasm-page">
+    <router-link class="back-works" to="/works">← 返回作品集</router-link>
     <section class="hero">
       <p class="eyebrow">WebAssembly 教学</p>
       <h1>从字节码到调用：WASM 入门</h1>
@@ -406,6 +407,16 @@ onMounted(async () => {
           {{ item.label }}
         </a>
       </nav>
+    </section>
+
+    <section class="demo-note">
+      <h2>说明</h2>
+      <p>WebAssembly 系统教程：从二进制结构到 JS 调用与性能实验。</p>
+      <ul>
+        <li>按目录顺序阅读，从「WASM 是什么」开始。</li>
+        <li>每个小节都配有可运行的示例与说明。</li>
+        <li>性能实验可对比 WASM 与 JS 的执行耗时。</li>
+      </ul>
     </section>
 
     <div v-if="wasmError" class="error-banner">
@@ -1155,5 +1166,44 @@ button:disabled {
   .bench-config {
     flex-direction: column;
   }
+}
+
+.back-works {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+  color: var(--accent-600);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.back-works:hover {
+  color: var(--accent-500);
+}
+.demo-note {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.1rem;
+  background: var(--surface-glass);
+}
+.demo-note h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--color-heading);
+}
+.demo-note p {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+.demo-note ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.demo-note li {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
 }
 </style>

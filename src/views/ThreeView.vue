@@ -39,7 +39,7 @@ let lights: THREE.Light[] = [];
 let isDragging = false;
 let prevMouse = { x: 0, y: 0 };
 const orbitAngle = { theta: 0.5, phi: 1.2 };
-const orbitRadius = 12;
+let orbitRadius = 12;
 
 const updateCamera = () => {
   if (!camera) return;
@@ -73,6 +73,8 @@ const handleMouseUp = () => {
 
 const handleWheel = (e: WheelEvent) => {
   e.preventDefault();
+  orbitRadius = Math.max(6, Math.min(24, orbitRadius + e.deltaY * 0.01));
+  updateCamera();
 };
 
 // ─── Scene builders ───
@@ -409,6 +411,7 @@ onUnmounted(() => {
 
 <template>
   <main class="three-page">
+    <router-link class="back-works" to="/works">← 返回作品集</router-link>
     <section class="hero">
       <p class="eyebrow">Three.js</p>
       <h1>3D WebGL Demos</h1>
@@ -416,6 +419,16 @@ onUnmounted(() => {
         Interactive 3D scenes: geometric animations, particle systems, and
         procedural terrain — all powered by Three.js.
       </p>
+    </section>
+
+    <section class="demo-note">
+      <h2>说明</h2>
+      <p>Three.js 三维场景实验，展示几何体、粒子与地形三种渲染效果。</p>
+      <ul>
+        <li>按住鼠标拖拽可旋转观察视角。</li>
+        <li>滚动滚轮缩放镜头，拉近拉远查看细节。</li>
+        <li>切换「几何体 / 粒子 / 地形」查看不同场景。</li>
+      </ul>
     </section>
 
     <section class="mode-bar">
@@ -715,5 +728,44 @@ onUnmounted(() => {
   .viewport {
     aspect-ratio: 4 / 3;
   }
+}
+
+.back-works {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+  color: var(--accent-600);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.back-works:hover {
+  color: var(--accent-500);
+}
+.demo-note {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.1rem;
+  background: var(--surface-glass);
+}
+.demo-note h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--color-heading);
+}
+.demo-note p {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+.demo-note ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.demo-note li {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
 }
 </style>
