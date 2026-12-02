@@ -31,6 +31,16 @@ const router = new VueRouter({
       },
     },
     {
+      path: "/works",
+      name: "works",
+      component: () => import("../views/WorksView.vue"),
+      meta: {
+        title: "作品",
+        description:
+          "作品集：AI 对话助手、WebAssembly 教学、Canvas 实验、Three.js 场景、文本排版与井字棋等前端作品。",
+      },
+    },
+    {
       path: "/about",
       name: "about",
       // route level code-splitting

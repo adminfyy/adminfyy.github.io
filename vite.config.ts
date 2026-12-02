@@ -13,6 +13,7 @@ const SITE_URL = "https://2yjs.top";
 const STATIC_ROUTES = [
   "/",
   "/blog",
+  "/works",
   "/about",
   "/tic-tac-toe",
   "/wasm",

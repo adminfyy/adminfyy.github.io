@@ -764,6 +764,10 @@ onUnmounted(() => {
           <span v-if="memoryCount" class="side-count">{{ memoryCount }}</span>
         </button>
 
+        <router-link class="new-btn works-btn" to="/works">
+          <span>作品</span>
+        </router-link>
+
         <input
           v-if="unlocked && conversations.length"
           v-model="search"
@@ -1306,6 +1310,17 @@ onUnmounted(() => {
 }
 .memory-btn .side-count {
   background: var(--bg-2);
+}
+
+.works-btn {
+  border-color: var(--color-border);
+  background: var(--bg-0);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.works-btn:hover {
+  background: var(--bg-2);
+  color: var(--color-text);
 }
 
 .plus {
