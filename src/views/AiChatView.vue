@@ -7,6 +7,7 @@ import {
   deleteConversation,
   getMessages,
   listConversations,
+  renameConversation,
   streamChat,
 } from "@/utils/aiChat";
 import type { ChatMessage, Conversation } from "@/utils/aiChat";
@@ -62,6 +63,10 @@ const authDialogEl = ref<HTMLElement | null>(null);
 const search = ref("");
 const sidebarOpen = ref(false);
 const confirmId = ref<string | null>(null);
+const renamingId = ref<string | null>(null);
+const renameDraft = ref("");
+const renameSaving = ref(false);
+const renameInputEl = ref<HTMLInputElement | null>(null);
 const showMemoryPanel = ref(false);
 const memoryCount = ref(0);
 const memoryNotice = ref("");
@@ -363,6 +368,41 @@ const removeConversation = async (id: string) => {
     await loadConversations();
   } catch (error) {
     errorText.value = (error as Error).message;
+  }
+};
+
+const startRename = (conversation: Conversation) => {
+  resetConfirm();
+  renamingId.value = conversation.id;
+  renameDraft.value = conversation.title;
+  nextTick(() => {
+    renameInputEl.value?.focus();
+    renameInputEl.value?.select();
+  });
+};
+
+const cancelRename = () => {
+  renamingId.value = null;
+  renameDraft.value = "";
+};
+
+const saveRename = async (conversation: Conversation) => {
+  if (renameSaving.value || renamingId.value !== conversation.id) return;
+  const title = renameDraft.value.trim();
+  if (!title || title === conversation.title) {
+    cancelRename();
+    return;
+  }
+
+  renameSaving.value = true;
+  try {
+    const updated = await renameConversation(conversation.id, title);
+    conversation.title = updated.title;
+    cancelRename();
+  } catch (error) {
+    errorText.value = (error as Error).message;
+  } finally {
+    renameSaving.value = false;
   }
 };
 
@@ -765,32 +805,60 @@ onUnmounted(() => {
               class="conv-item"
               :class="{ active: conversation.id === activeId }"
             >
-              <button
-                class="conv-open"
-                type="button"
-                :title="conversation.title"
-                @click="selectConversation(conversation.id)"
-              >
-                <span class="conv-name">{{ conversation.title }}</span>
-                <span class="conv-time">{{
-                  formatTime(conversation.updatedAt)
-                }}</span>
-              </button>
-              <button
-                class="conv-del"
-                :class="{ confirming: confirmId === conversation.id }"
-                :title="
-                  confirmId === conversation.id
-                    ? '再次点击确认删除'
-                    : '删除会话'
-                "
-                :aria-label="
-                  confirmId === conversation.id ? '确认删除会话' : '删除会话'
-                "
-                @click="requestRemove(conversation.id)"
-              >
-                {{ confirmId === conversation.id ? "确认" : "×" }}
-              </button>
+              <input
+                v-if="renamingId === conversation.id"
+                ref="renameInputEl"
+                v-model="renameDraft"
+                class="conv-rename"
+                type="text"
+                maxlength="80"
+                aria-label="会话标题"
+                @click.stop
+                @blur="saveRename(conversation)"
+                @keydown.enter.prevent="saveRename(conversation)"
+                @keydown.esc.stop.prevent="cancelRename"
+              />
+              <template v-else>
+                <button
+                  class="conv-open"
+                  type="button"
+                  :title="conversation.title"
+                  @click="selectConversation(conversation.id)"
+                >
+                  <span class="conv-name">{{ conversation.title }}</span>
+                  <span class="conv-time">{{
+                    formatTime(conversation.updatedAt)
+                  }}</span>
+                </button>
+                <button
+                  class="conv-rename-btn"
+                  type="button"
+                  title="重命名会话"
+                  aria-label="重命名会话"
+                  @click="startRename(conversation)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.21a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                    />
+                  </svg>
+                </button>
+                <button
+                  class="conv-del"
+                  :class="{ confirming: confirmId === conversation.id }"
+                  :title="
+                    confirmId === conversation.id
+                      ? '再次点击确认删除'
+                      : '删除会话'
+                  "
+                  :aria-label="
+                    confirmId === conversation.id ? '确认删除会话' : '删除会话'
+                  "
+                  @click="requestRemove(conversation.id)"
+                >
+                  {{ confirmId === conversation.id ? "确认" : "×" }}
+                </button>
+              </template>
             </li>
           </ul>
         </template>
@@ -1301,6 +1369,21 @@ onUnmounted(() => {
   color: var(--color-text-secondary);
 }
 
+.conv-rename {
+  flex: 1;
+  min-width: 0;
+  margin: 0.2rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  outline: none;
+  background: var(--bg-0);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.conv-rename-btn,
 .conv-del {
   padding: 0.15rem 0.4rem;
   border: none;
@@ -1314,9 +1397,24 @@ onUnmounted(() => {
   transition: all var(--duration-fast) var(--ease-out);
 }
 
+.conv-item:hover .conv-rename-btn,
 .conv-item:hover .conv-del,
-.conv-item.active .conv-del {
+.conv-item.active .conv-rename-btn,
+.conv-item.active .conv-del,
+.conv-rename-btn:focus-visible,
+.conv-del:focus-visible {
   opacity: 1;
+}
+
+.conv-rename-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: currentColor;
+}
+
+.conv-rename-btn:hover {
+  background: var(--accent-bg-light);
+  color: var(--accent);
 }
 
 .conv-del:hover {
@@ -2216,6 +2314,7 @@ textarea:focus {
     max-width: none;
   }
 
+  .conv-rename-btn,
   .conv-del {
     opacity: 1;
   }

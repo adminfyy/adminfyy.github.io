@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
 
 def to_camel(name: str) -> str:
@@ -30,6 +30,18 @@ class ConversationOut(APIModel):
     title: str
     created_at: datetime
     updated_at: datetime
+
+
+class ConversationUpdate(BaseModel):
+    title: str = Field(min_length=1, max_length=80)
+
+    @field_validator("title")
+    @classmethod
+    def clean_title(cls, value: str) -> str:
+        title = value.strip()
+        if not title:
+            raise ValueError("会话标题不能为空")
+        return title
 
 
 class MessageOut(APIModel):

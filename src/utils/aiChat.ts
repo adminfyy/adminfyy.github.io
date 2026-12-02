@@ -75,6 +75,16 @@ export function getMessages(conversationId: string): Promise<ChatMessage[]> {
   return request<ChatMessage[]>(`/conversations/${conversationId}/messages`);
 }
 
+export function renameConversation(
+  conversationId: string,
+  title: string
+): Promise<Conversation> {
+  return request<Conversation>(`/conversations/${conversationId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+  });
+}
+
 export async function deleteConversation(
   conversationId: string
 ): Promise<void> {
