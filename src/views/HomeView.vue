@@ -5,6 +5,51 @@ import type { BlogPost } from "@/utils/blogPosts";
 const posts = getAllBlogPosts();
 const stats = getBlogStats();
 const featuredPosts: BlogPost[] = posts.slice(0, 3);
+
+const works = [
+  {
+    emoji: "🤖",
+    title: "AI Chat",
+    desc: "带长期记忆的 AI 对话助手，多会话、自动记忆、消息一键保存与导出。",
+    tag: "Vue · FastAPI",
+    to: "/",
+  },
+  {
+    emoji: "📦",
+    title: "WASM 教学",
+    desc: "WebAssembly 入门：二进制结构、WAT 语法、JS 调用与线性内存。",
+    tag: "WebAssembly",
+    to: "/wasm",
+  },
+  {
+    emoji: "🎨",
+    title: "Canvas 实验",
+    desc: "Canvas 图形、粒子与交互动效实验，逐帧渲染与状态驱动。",
+    tag: "Canvas 2D",
+    to: "/canvas",
+  },
+  {
+    emoji: "🧊",
+    title: "3D 场景",
+    desc: "Three.js 三维场景实验：模型、材质与光照效果演示。",
+    tag: "Three.js",
+    to: "/three",
+  },
+  {
+    emoji: "✍️",
+    title: "文本排版",
+    desc: "基于 pretext 的文本排版与渲染效果实验。",
+    tag: "Typography",
+    to: "/pretext",
+  },
+  {
+    emoji: "⭕",
+    title: "井字棋",
+    desc: "前端状态管理与交互逻辑小游戏，胜负判定与节奏反馈。",
+    tag: "Game",
+    to: "/tic-tac-toe",
+  },
+];
 </script>
 
 <template>
@@ -44,6 +89,32 @@ const featuredPosts: BlogPost[] = posts.slice(0, 3);
           <p>开源</p>
           <strong>共享</strong>
         </div>
+      </div>
+    </section>
+
+    <section class="works-section">
+      <h2>
+        <span class="section-icon">🎯</span>
+        精选作品
+      </h2>
+      <div class="works-grid">
+        <router-link
+          v-for="(work, index) in works"
+          :key="work.to"
+          :to="work.to"
+          class="work-card"
+          :style="{ animationDelay: `${index * 0.08}s` }"
+        >
+          <div class="work-emoji">{{ work.emoji }}</div>
+          <div class="work-body">
+            <div class="work-head">
+              <span class="work-title">{{ work.title }}</span>
+              <span class="work-tag">{{ work.tag }}</span>
+            </div>
+            <p class="work-desc">{{ work.desc }}</p>
+          </div>
+          <span class="work-arrow">→</span>
+        </router-link>
       </div>
     </section>
 
@@ -304,6 +375,131 @@ const featuredPosts: BlogPost[] = posts.slice(0, 3);
   line-height: 1;
   color: #e0e7ff;
   font-weight: 700;
+}
+
+/* ─── Works ─── */
+.works-section {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  background: var(--surface-glass);
+}
+
+.works-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.work-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-0);
+  text-decoration: none;
+  color: var(--color-text);
+  transition: border-color var(--duration-normal) var(--ease-out),
+    transform var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out);
+  animation: rise-in 0.5s var(--ease-out) both;
+  position: relative;
+  overflow: hidden;
+}
+
+.work-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-500), var(--accent-400));
+  transform: scaleX(0);
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.work-card:hover {
+  border-color: var(--color-border-hover);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.work-card:hover::before {
+  transform: scaleX(1);
+}
+
+.work-card:hover .work-arrow {
+  transform: translateX(3px);
+  opacity: 1;
+}
+
+.work-emoji {
+  flex: none;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.work-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.work-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.work-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--color-heading);
+}
+
+.work-tag {
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid rgba(99, 102, 241, 0.18);
+  border-radius: var(--radius-pill);
+  background: var(--accent-bg-subtle);
+  color: var(--accent-600);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.work-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.work-arrow {
+  flex: none;
+  font-size: 1.1rem;
+  color: var(--accent-500);
+  opacity: 0.4;
+  transition: transform var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+  padding-top: 0.1rem;
 }
 
 /* ─── Featured ─── */
@@ -593,6 +789,9 @@ pre {
   .hero {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
+  .works-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .featured-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -628,12 +827,18 @@ pre {
     font-size: 0.9rem;
     line-height: 1.6;
   }
+  .works-section,
   .featured {
     padding: 1rem;
     border-radius: var(--radius-md);
   }
+  .works-section h2,
   .featured h2 {
     margin-bottom: 0.7rem;
+  }
+  .works-grid {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
   }
   .blog-layout {
     gap: 1rem;
